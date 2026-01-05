@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Billing Amount with UPI</title>
+    <style>
+      body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        text-align: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #333;
+      }
+
+      .page-title {
+        background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 40px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .page-title h1 {
+        color: white;
+        font-size: 2.5em;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .page-title::before {
+        content: '₹';
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 3em;
+        opacity: 0.2;
+        color: white;
+      }
+
+      .page-title::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+        pointer-events: none;
+      }
+
+      h1 {
+        color: white;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        margin-bottom: 30px;
+      }
+
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 30px;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: #555;
+        font-weight: 500;
+      }
+
+      input, select {
+        padding: 12px 15px;
+        font-size: 16px;
+        width: 80%;
+        max-width: 300px;
+        margin-bottom: 20px;
+        border: 2px solid #e1e1e1;
+        border-radius: 10px;
+        background: white;
+        transition: all 0.3s ease;
+      }
+
+      input:focus, select:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102,126,234,0.2);
+      }
+
+      button {
+        padding: 12px 30px;
+        font-size: 16px;
+        color: white;
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+      }
+
+      #qrCodeContainer {
+        margin-top: 30px;
+        padding: 20px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      }
+
+      #qrCode {
+        padding: 15px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      }
+
+      #message {
+        margin-top: 20px;
+        font-size: 18px;
+        color: #667eea;
+        font-weight: 600;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+      }
+
+      .form-section {
+        margin-bottom: 25px;
+      }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  </head>
+  <body>
+    <div class="container">
+      <div class="page-title">
+        <h1>Billing Amount with UPI</h1>
+      </div>
+
+      <div class="form-section">
+        <label for="qrType">Select QR Code Type:</label>
+        <select id="qrType" onchange="toggleAmountInput()">
+          <option value="anyAmount">QR-Code Any Amount Received</option>
+          <option value="fixedAmount">QR-Code Only Entered Amount Received</option>
+        </select>
+      </div>
+
+      <div id="amountContainer" class="form-section">
+        <label for="amount">Enter Billing Amount (₹):</label>
+        <input type="number" id="amount" placeholder="Enter amount in ₹" />
+      </div>
+
+      <button onclick="generateQRCode()">Generate QR Code</button>
+
+      <div id="qrCodeContainer">
+        <canvas id="qrCode"></canvas>
+        <div id="message"></div>
+      </div>
+    </div>
+
+    <script>
+      const webAppURL ="https://your-actual-api.com";
+
+      function toggleAmountInput() {
+        const qrType = document.getElementById('qrType').value;
+        const amountContainer = document.getElementById('amountContainer');
+        if (qrType === 'anyAmount') {
+          amountContainer.style.display = 'none';
+        } else {
+          amountContainer.style.display = 'block';
+        }
+      }
+
+      window.onload = function () {
+        toggleAmountInput();
+      };
+
+      function generateQRCode() {
+        const qrType = document.getElementById('qrType').value;
+        const amount = document.getElementById('amount').value;
+        const messageElement = document.getElementById('message');
+        const qrCodeElement = document.getElementById('qrCode');
+
+        qrCodeElement.getContext('2d').clearRect(0, 0, qrCodeElement.width, qrCodeElement.height);
+        messageElement.textContent = '';
+
+        const upiId = "8851189723@cnrb";
+        let qrText;
+
+        if (qrType === 'anyAmount') {
+          qrText = `upi://pay?pa=${upiId}&pn=Billing&cu=INR`;
+        } else if (qrType === 'fixedAmount') {
+          if (!amount || amount <= 0) {
+            alert('Please enter a valid amount.');
+            return;
+          }
+          qrText = `upi://pay?pa=${upiId}&pn=Billing&am=${amount}&cu=INR`;
+        }
+
+        const qr = new QRious({
+          element: qrCodeElement,
+          value: qrText,
+          size: 200,
+        });
+        messageElement.textContent = "Scan QR Code ";
+        messageElement.textContent += "Note: This qr code linked with Naveen gupta account";
+
+        logPaymentToSheet(qrType, amount || 'Any Amount');
+      }
+
+      function logPaymentToSheet(qrType, amount) {
+        fetch(webAppURL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ qrType, amount }),
+        })
+          .then(response => response.json())
+          .then(data => {
+            if (data.status === "success") {
+              alert("Payment data stored successfully!");
+            } else {
+              alert("Failed to store payment data. Please try again.");
+            }
+          })
+          .catch(error => {
+            console.error("Error:", error);
+            alert("An error occurred while storing payment data.");
+          });
+      }
+    </script>
+  </body>
+</html>
